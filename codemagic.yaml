@@ -1,11 +1,12 @@
 workflows:
-  magasin-android-apk:
-    name: Magasin Companion Android APK
+  magasin-ios-ipa:
+    name: Magasin Companion iOS (iPhone)
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       flutter: stable
-      java: 17
+      xcode: latest
+      cocoapods: default
     triggering:
       events:
         - push
@@ -16,6 +17,31 @@ workflows:
         - pattern: master
           include: true
           source: true
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Analyze Dart code
+        script: |
+          flutter analyze --no-fatal-infos
+      - name: Build iOS app (unsigned)
+        script: |
+          flutter build ios --release --no-codesign
+      - name: Package IPA (unsigned for AltStore / Sideloadly)
+        script: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa && zip -r -y magasin-ios.ipa Payload
+    artifacts:
+      - build/ios/ipa/*.ipa
+
+  magasin-android-apk:
+    name: Magasin Companion Android APK
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      java: 17
     scripts:
       - name: Get Flutter packages
         script: |
